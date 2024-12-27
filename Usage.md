@@ -31,7 +31,7 @@ use WeakMap;
 use ArrayAccess;
 
 // Using method call.
-$app->set( ArrayAccess::class, WeakMap::class );
+$app->set(ArrayAccess::class, WeakMap::class);
 
 // Using as an array.
 $app[ArrayAccess::class] = WeakMap::class;
@@ -48,7 +48,7 @@ When an entry is to be resolved as a singleton for the application's request lif
 use WeakMap;
 use ArrayAccess;
 
-$app->setShared( ArrayAccess::class, WeakMap::class );
+$app->setShared(ArrayAccess::class, WeakMap::class);
 
 // After an entry is resolved the first time using ContainerInterface::get(), it can be verified whether it is singleton or not:
 $app->isInstance(ArrayAccess::class); // true.
@@ -112,7 +112,7 @@ class AboutUsTemplate {
 }
 
 class Controller {
-    public function renderAboutUsPage( AboutUsTemplate $engine ): void {
+    public function renderAboutUsPage(AboutUsTemplate $engine): void {
         $engine->render();
     }
 }
