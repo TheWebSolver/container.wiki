@@ -1,8 +1,12 @@
-Context provides an expressive way to provide dependencies when resolving a concrete.
+**Context** provides an expressive way to define any concrete's dependencies.
+
+_If you haven't already, refer to [this page][Bootstrap and Usage] to learn how to bootstrap and use container._
+
+> NOTE: Although Context is a elegant solution to define dependencies, in most cases a simple [registration] might be sufficient. It is recommended to use this feature only when some not-so-simple logic is required to resolve the concrete's dependency.
 
 ## Primitives
 
-Supplying primitives type's value based on **_Parameter Name_**:
+Defining primitive type's value based on **_Parameter Name_**:
 
 ```php
 class CurrentUser {
@@ -22,7 +26,7 @@ $app->get(CurrentUser::class)->getId() === 5; // true.
 
 ## Classes & Interfaces
 
-Supplying classes or interfaces based on **_Parameter TypeHint_** (_doesn't support intersection/union types_):
+Defining classes or interfaces based on **_Parameter TypeHint_** (doesn't support _intersection/union_ types):
 
 ### Usage
 
@@ -33,6 +37,8 @@ interface PaymentProcessor {
 }
 
 class Stripe implements PaymentProcessor {
+    private string $amount;
+
     public function setAmount(string $amount): self {
         $this->amount = $amount;
 
@@ -40,7 +46,7 @@ class Stripe implements PaymentProcessor {
     }
 
     public function process(): void {
-        // ...Process $this->amount.
+        // ...Processes using $this->amount.
     }
 }
 
@@ -73,6 +79,8 @@ $app->when('processPayment')
 
 ### Other Use Cases
 
+#### Case 1
+
 When more than one concrete requires same dependency.
 
 ```php
@@ -96,7 +104,9 @@ $app->get(FirstClass::class)->stack instanceof ArrayObject; // true.
 $app->get(SecondClass::class)->stack instanceof ArrayObject; // true.
 ```
 
-When method call requires contextual value.
+#### Case 2
+
+When [method call] context needs to be defined.
 
 ```php
 use ArrayObject;
@@ -123,8 +133,15 @@ $app->when(Controller::class . '::renderCurrentUser')
     ->give(currentUserDetails(...));
 
 $app->call(Controller::class, methodName: 'renderCurrentUser'); // Renders first name & last name.
+```
 
-// If an instantiated controller context needs to be resolved.
+#### Case 3
+
+If an [instantiated controller's method call] context needs to be defined. This will limit the context's scope to the instantiated object's method call only. Otherwise, context of [non-instantiated method call](#case-2) will be used (if it is defined).
+
+Continuing from above example:
+
+```php
 $controller = new Controller();
 
 $app->when($controller->renderCurrentUser(...))
@@ -133,3 +150,8 @@ $app->when($controller->renderCurrentUser(...))
 
 $app->call($controller->renderCurrentUser(...)); // Renders first name & last name.
 ```
+
+[registration]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#setters
+[Bootstrap and Usage]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage
+[method call]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#instantiate--invoke-method
+[instantiated controller's method call]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#invoke-instance-method
