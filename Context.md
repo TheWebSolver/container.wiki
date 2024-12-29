@@ -139,7 +139,7 @@ $app->call(Controller::class, methodName: 'renderCurrentUser'); // Renders first
 
 If an [instantiated controller's method call] context needs to be defined. This will limit the context's scope to the instantiated object's method call only. Otherwise, context of [non-instantiated method call](#case-2) will be used (if it is defined).
 
-Continuing from above example:
+Continuing from [Case 2](#case-2):
 
 ```php
 $controller = new Controller();
