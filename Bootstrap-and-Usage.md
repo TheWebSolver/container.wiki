@@ -105,8 +105,6 @@ $arrayObject->getArrayCopy() === [1,2,3]; // true.
 When a class method has dependencies, it can be resolved by directly invoking the method call.
 
 ```php
-use ArrayObject;
-
 class AboutUsTemplate {
     public function render(): void {
         echo 'Hello from About Us Page.';
@@ -125,10 +123,15 @@ class Controller {
 // 3. Instantiates AboutUsTemplate, &
 // 4. Echoes the template content.
 $app->call(Controller::class, methodName: 'renderAboutUsPage');
+```
 
-// Although not needed (or barely needed as per project's requirement), an
-// instantiated object can also be invoked using "$app::call()" method.
-// If an instantiated object's method is to be invoked:
+### Invoke Instance Method
+
+Although not needed _(or barely needed as per project's requirement_), an instantiated object can also be invoked using `Container::call()` method.
+
+```php
+use ArrayObject;
+
 $app->setInstance(ArrayObject::class, new ArrayObject([1,2,3]));
 
 // When value needs to be updated.
