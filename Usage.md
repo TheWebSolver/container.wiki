@@ -143,3 +143,88 @@ $app->call($app->get(ArrayObject::class)->count(...)) === 4; // true.
 $app->get(ArrayObject::class)->getArrayCopy() === [1,2,3,4]; // true.
 $app->get(ArrayObject::class)->count();
 ```
+
+## Verifiers
+
+There are several additional verifier methods than mentioned above that returns `true/false`.
+
+```php
+use WeakMap;
+use ArrayAccess;
+
+$app->set(ArrayAccess::class, WeakMap::class);
+
+// Using as an array.
+isset( $app[ArrayAccess::class] ) // true.
+isset( $app[WeakMap::class] ) // false.
+
+$app->hasBinding(ArrayAccess::class); // true.
+$app->has(ArrayAccess::class); // true.
+$app->has(WeakMap::class); // false.
+$app->hasResolved(ArrayAccess::class); // false.
+
+// Resolve concrete for an interface.
+$app->get(ArrayAccess::class) instanceof WeakMap; // true.
+
+$app->hasResolved(ArrayAccess::class); // true.
+$app->hasResolved(WeakMap::class); // false (only id is cached as resolved, not its concrete).
+```
+
+## Aliases
+
+### Todo
+
+An alias can be used for resolving a concrete when it is to be registered to the container with its interface.
+
+```php
+use WeakMap;
+use StdClass;
+use ArrayAccess;
+
+$app->setAlias(WeakMap::class, 'mapOfEnums');
+$app->set(ArrayAccess::class, 'mapOfEnums');
+
+$app->isAlias('mapOfEnums'); // true.
+$app->has('mapOfEnums') // true.
+
+$app->hasBinding(ArrayAccess::class); // true.
+$app->has(ArrayAccess::class); // true.
+
+$app->get(ArrayAccess::class) instanceof WeakMap; // true.
+
+// If a concrete does not implement any interface, it can independently be aliased to container.
+// Most use case for aliasing a concrete is to reduce fully-qualified classname imports.
+$app->setAlias(StdClass::class, 'anonymous');
+
+$app->isAlias('anonymous'); // true.
+$app->has('anonymous'); // true.
+$app->get('anonymous') instanceof StdClass; // true.
+```
+
+### Not Todo
+
+However, when an entry is aliased for an interface and then same alias is used to register it to the container, the alias will be removed but the literal string used as an alias will be registered/bound to the container.
+
+```php
+use WeakMap;
+use ArrayAccess;
+use Psr\Container\ContainerExceptionInterface;
+
+$app->setAlias(ArrayAccess::class, 'arrayAccessible');
+
+// Removes alias set above. Container won't have any clue about "ArrayAccess" interface from now on.
+$app->set('arrayAccessible', WeakMap::class);
+
+$app->isAlias('arrayAccessible'); // false.
+$app->hasBinding('arrayAccessible'); // true.
+$app->hasBinding(ArrayAccess::class); // false.
+$app->get('arrayAccessible') instanceof WeakMap; // true.
+
+// A "ContainerError" exception will be thrown when an "ArrayAccess" is used for resolving concrete.
+// Container cannot instantiate an "ArrayAccess" interface. Also, its concrete is never assigned.
+try {
+    $weakMap = $app->get(ArrayAccess::class);
+} catch ( Throwable $e ) {
+    $e instanceof ContainerExceptionInterface; // true.
+}
+```
