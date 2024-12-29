@@ -176,6 +176,8 @@ $app->hasResolved(WeakMap::class); // false (only id is cached as resolved, not 
 
 An alias can be used for resolving a concrete when it is to be registered to the container with its interface.
 
+> Most use case for aliasing a concrete is to reduce fully-qualified classname imports.
+
 ```php
 use WeakMap;
 use StdClass;
@@ -193,7 +195,6 @@ $app->has(ArrayAccess::class); // true.
 $app->get(ArrayAccess::class) instanceof WeakMap; // true.
 
 // If a concrete does not implement any interface, it can independently be aliased to container.
-// Most use case for aliasing a concrete is to reduce fully-qualified classname imports.
 $app->setAlias(StdClass::class, 'anonymous');
 
 $app->isAlias('anonymous'); // true.
