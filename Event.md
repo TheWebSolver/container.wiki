@@ -60,11 +60,14 @@ $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
 
 This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BuildingEvent`. All listeners registered will accept this event to **_REGISTER_** its dependency based on TypeHint and Parameter Name.
 
-> This sounds a lot like Before Build Event but the intention is very different. Here, the parameter name must be a unique. Meaning, parameter name never gets repeated in project's any other codes.
+> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, the parameter name must be unique. Meaning, parameter name never gets repeated in project's any other codes.
 
 > The main use case of Building Event is to resolve some pre-defined dependencies based on the project's configuration.
 
 ```php
+use TheWebSolver\Codegarage\Container\Data\Binding;
+use TheWebSolver\Codegarage\Container\Event\BuildingEvent;
+
 function fixedRateLimiterEventListener(BuildingEvent $e): void {
     $e->setBinding(new Binding(FixedRateLimiter::class));
 }
@@ -93,9 +96,7 @@ class SlidingRateLimiter implements LimiterInterface {
 ### Using Builder Pattern
 
 ```php
-use TheWebSolver\Codegarage\Container\Data\Binding;
 use TheWebSolver\Codegarage\Container\Event\EventType;
-use TheWebSolver\Codegarage\Container\Event\BuildingEvent;
 
 class WebMiddleware {
     public function __construct(public readonly LimiterInterface $webRateLimiter) {}
