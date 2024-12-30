@@ -139,10 +139,10 @@ class SlidingRateLimiter implements LimiterInterface {
 This is useful for developers who need to depend on config and/or some set standards.
 
 Lets say project's Rate Limiter is configured in such a way that:
-- Project has a Config class that registers Rate Limiters based on **$id** and **$policy**.
-  - `RateLimiterConfig`
+- Project has a Config class that resolves Rate Limiters based on **$id** and **$policy**.
+  - See: `RateLimiterConfig`
 - The Parameter Name for Rate Limiters must end with **RateLimiter**.
-  - `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware`
+  - See: `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware`
 
 ```php
 use TheWebSolver\Codegarage\Container\Container;
