@@ -4,6 +4,25 @@ _If you haven't already, refer to [this page][Bootstrap and Usage] to learn how 
 
 > NOTE: Although Events helps to perform additional tasks during build process, in most cases a simple [registration] might be sufficient. It is recommended to use this feature only when some not-so-simple tasks needs to performed when resolving a concrete.
 
+## Event Manager
+
+By default, an Event Manager dispatches events for all build stages defined in `EventType` enum. To disable event dispatcher for any event type, an instance of EventManager for that stage disabled may be provided when instantiating a container.
+
+- Event Dispatcher set as `false` will never listen for that EventType.
+- Event Dispatcher for each EventType can only be set once.
+
+```php
+use TheWebSolver\Codegarage\Container\Container;
+use TheWebSolver\Codegarage\Container\Event\Manager\EventManager;
+
+$eventManager = new EventManager();
+
+// Prevent listening for event listeners during build stage.
+$eventManager->setDispatcher(false, EventType::Building);
+
+$app = new Container(eventManager: $eventManager);
+```
+
 ## Before Build Event
 
 This is the first stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BeforeBuildEvent`. All listeners registered will accept this event to **_SET/GET/UPDATE_** the concrete's dependency based on _Parameter Name_.
