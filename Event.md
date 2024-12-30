@@ -21,6 +21,13 @@ $eventManager = new EventManager();
 $eventManager->setDispatcher(false, EventType::Building);
 
 $app = new Container(eventManager: $eventManager);
+
+// Set the above instantiated Container as a singleton instance.
+// However, if `Container::boot()` is already invoked before,
+// "$app" won't be set as singleton is already instantiated.
+Container::use($app);
+
+Container::boot() === $app; // true. Container with "EventType::Building" disabled.
 ```
 
 ## Before Build Event
