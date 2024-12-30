@@ -6,7 +6,7 @@ _If you haven't already, refer to [this page][Bootstrap and Usage] to learn how 
 
 ## Before Build Event
 
-This is the first stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BeforeBuildEvent`. All listeners registered will accept this event to **_SET/GET/UPDATE_** the concrete's dependencies.
+This is the first stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BeforeBuildEvent`. All listeners registered will accept this event to **_SET/GET/UPDATE_** the concrete's dependency based on _Parameter Name_.
 
 ```php
 use WeakMap;
@@ -15,7 +15,18 @@ use TheWebSolver\Codegarage\Container\Event\EventType;
 use TheWebSolver\Codegarage\Container\Event\BeforeBuildEvent;
 
 function weakMapProviderEventListener(BeforeBuildEvent $e): void {
-    $e->setParam(name: 'stack', value: new WeakMap());
+    // Although not required to verify the entry, doing so will help scope the resolved dependency
+    // if/when this event listener is registered for other concretes with the same Parameter Name.
+    // Here, event'll be scoped for Access class, its alias or an interface it is registered to.
+    // It is entirely possible and NOT RECOMMENDED to perform such checks in event listeners.
+    $shouldListenForEntry = match ($e->getEntry()) {
+        Access::class, 'arrayValues', Accessible::class => true,
+        default                                         => false,
+    };
+
+    if ($shouldListenForEntry) {
+        $e->setParam(name: 'stack', value: new WeakMap());
+    }
 }
 
 interface Accessible {
@@ -58,9 +69,9 @@ $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
 
 ## Building Event
 
-This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BuildingEvent`. All listeners registered will accept this event to **_REGISTER_** its dependency based on TypeHint and Parameter Name.
+This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BuildingEvent`. All listeners registered will accept this event to **_REGISTER_** its dependency based on _Parameter TypeHint_ and _Parameter Name._
 
-> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, the parameter name must be unique. Meaning, parameter name never gets repeated in project's any other codes.
+> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, both Parameter Name and its TypeHint is used as an entry instead of the concrete classname that accepts the Parameter.
 
 > The main use case of Building Event is to resolve some pre-defined dependencies based on the project's configuration.
 
@@ -82,45 +93,78 @@ interface LimiterInterface {
 
 class FixedRateLimiter implements LimiterInterface {
     public function consume(int $noOfTokens = 1): bool {
-        return !!$this->noOfTokens;
+        $hasLimitReached = // ...Compute rate limit based on fixed window policy with "$noOfTokens".
+
+        return $hasLimitReached;
     }
 }
 
 class SlidingRateLimiter implements LimiterInterface {
     public function consume(int $noOfTokens = 1): bool {
-        return !!$this->noOfTokens;
+        $hasLimitReached = // ...Compute rate limit based on sliding window policy with "$noOfTokens".
+
+        return $hasLimitReached;
     }
 }
 ```
 
 ### Using Builder Pattern
 
+This is useful for developers who need to depend on config and/or some set standards.
+
+Lets say project's Rate Limiter is configured in such a way that:
+- Project has a Config class that registers Rate Limiters based on **$id** and **$policy**.
+  - `RateLimiterConfig`
+- The Parameter Name for Rate Limiters must end with **RateLimiter**.
+  - `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware`
+
 ```php
+use TheWebSolver\Codegarage\Container\Container;
 use TheWebSolver\Codegarage\Container\Event\EventType;
 
+final class RateLimiterConfig {
+    public function __construct(private Container $app) {}
+
+    public function register(string $id, string $policy): void {
+        $entry         = trim($id); // ...Perform transformation as needed.
+        $paramName     = "{$entry}RateLimiter";
+        $eventListener = 'fixed' === $policy
+            ? fixedRateLimiterEventListener(...)
+            : slidingRateLimiterEventListener(...)
+
+        $this->app->when(EventType::Building)
+            ->for(LimiterInterface::class, $paramName)
+            ->listenTo($eventListener);
+    }
+}
+
+// User registers multiple rate limiters:
+$config = $app->get(RateLimiterConfig::class);
+
+$config->register(id: 'web15Seconds', policy: 'fixed');
+$config->register(id: 'web1Minute', policy: 'fixed');
+$config->register(id: 'api', policy: 'sliding');
+
+// User creates middlewares and add dependencies according to "$id" and "RateLimiter" suffix.
 class WebMiddleware {
-    public function __construct(public readonly LimiterInterface $webRateLimiter) {}
+    public function __construct(public readonly LimiterInterface $web1MinuteRateLimiter) {}
 }
 
 class ApiMiddleware {
     public function __construct(public readonly LimiterInterface $apiRateLimiter) {}
 }
 
-$app->when(EventType::Building)
-    ->for(LimiterInterface::class, paramName: 'webRateLimiter')
-    ->listenTo(fixedRateLimiterEventListener(...));
-
-$app->when(EventType::Building)
-    ->for(LimiterInterface::class, paramName: 'apiRateLimiter')
-    ->listenTo(slidingRateLimiterEventListener(...));
-
-$app->get(WebMiddleware::class)->webRateLimiter instanceof FixedRateLimiter; // true.
+$app->get(WebMiddleware::class)->web1MinuteRateLimiter instanceof FixedRateLimiter; // true.
 $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
 ```
 
 ### Using PHP Attribute
 
+This is useful for developers who doesn't need to depend on config and/or some set standards.
+
 ```php
+use TheWebSolver\Codegarage\Container\Attribute\ListenTo;
+
 class WebMiddleware {
     public function __construct(
         #[ListenTo('fixedRateLimiterEventListener')]
