@@ -21,7 +21,7 @@ $app = new Container(eventManager: $eventManager);
 
 // Set the above instantiated Container as a singleton instance.
 // However, if `Container::boot()` is already invoked before,
-// "$app" won't be set as singleton is already instantiated.
+// "$app" won't be set coz singleton is already initialized.
 Container::use($app);
 
 Container::boot() === $app; // true. Container with "EventType::Building" disabled.
@@ -142,19 +142,19 @@ This is useful where users have flexibility to create multiple configurable inst
 
 Lets say project's Rate Limiter is configured in such a way that:
 
-- It has a Config class that resolves Rate Limiters based on **_$id_** and **_$policy_**.
-  - See: `RateLimiterConfig` below
-- The Parameter Name for Rate Limiters must end with **RateLimiter**.
+- It has a provider class that provides Rate Limiters based on **_$id_** and **_$policy_**.
+  - See: `RateLimiterProvider` below
+- The injected Rate Limiter's Parameter Name must end with **RateLimiter**.
   - See: `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware` below
 
 ```php
 use TheWebSolver\Codegarage\Container\Container;
 use TheWebSolver\Codegarage\Container\Event\EventType;
 
-final class RateLimiterConfig {
+final class RateLimiterProvider {
     public function __construct(private Container $app) {}
 
-    public function register(string $id, string $policy): void {
+    public function provideFor(string $id, string $policy): void {
         $entry         = lcfirst(trim($id)); // ...Perform transformation as needed.
         $paramName     = "{$entry}RateLimiter";
         $eventListener = 'fixed' === $policy
@@ -167,14 +167,15 @@ final class RateLimiterConfig {
     }
 }
 
+$provider = $app->get(RateLimiterProvider::class);
+
 // User registers multiple rate limiters:
-$config = $app->get(RateLimiterConfig::class);
+$provider->provideFor(id: 'web15Seconds', policy: 'fixed');
+$provider->provideFor(id: 'Web1Minute', policy: 'fixed');
+$provider->provideFor(id: 'api', policy: 'sliding');
 
-$config->register(id: 'web15Seconds', policy: 'fixed');
-$config->register(id: 'web1Minute', policy: 'fixed');
-$config->register(id: 'api', policy: 'sliding');
-
-// User creates middlewares and add dependencies according to "$id" and "RateLimiter" suffix.
+// User creates middlewares and inject dependencies following set standard.
+// User must use transformed "$id" as well as the "RateLimiter" suffix.
 class WebMiddleware {
     public function __construct(public readonly LimiterInterface $web1MinuteRateLimiter) {}
 }
@@ -201,7 +202,7 @@ $middlewareRateLimiter === $serviceRateLimiter; // true.
 
 ### Using PHP Attribute
 
-This is useful where a predefined config must be used.
+This is useful where a predefined/fixed configuration must be used.
 
 ```php
 use TheWebSolver\Codegarage\Container\Attribute\ListenTo;
