@@ -104,7 +104,6 @@ This is the second stage in the build process of any concrete. Here, an Event Di
 
 ```php
 use TheWebSolver\Codegarage\Container\Data\Binding;
-use TheWebSolver\Codegarage\Container\Data\SharedBinding;
 use TheWebSolver\Codegarage\Container\Event\BuildingEvent;
 
 function fixedRateLimiterEventListener(BuildingEvent $e): void {
@@ -112,8 +111,8 @@ function fixedRateLimiterEventListener(BuildingEvent $e): void {
 }
 
 function slidingRateLimiterEventListener(BuildingEvent $e): void {
-    // Make Sliding Rate Limiter a singleton instance.
-    $e->setBinding(new SharedBinding(SlidingRateLimiter::class));
+    // Register Sliding Rate Limiter as shared (singleton).
+    $e->setBinding(new Binding(SlidingRateLimiter::class, isShared: true));
 }
 
 interface LimiterInterface {
