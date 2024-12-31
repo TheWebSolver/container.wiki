@@ -156,7 +156,7 @@ final class RateLimiterConfig {
     public function __construct(private Container $app) {}
 
     public function register(string $id, string $policy): void {
-        $entry         = trim($id); // ...Perform transformation as needed.
+        $entry         = lcfirst(trim($id)); // ...Perform transformation as needed.
         $paramName     = "{$entry}RateLimiter";
         $eventListener = 'fixed' === $policy
             ? fixedRateLimiterEventListener(...)
@@ -192,8 +192,12 @@ $app->get(WebMiddleware::class)->web1MinuteRateLimiter instanceof FixedRateLimit
 
 // Concretes that inject parameter with same type-hint and name. Because SlidingRateLimiter is
 // set as shared, same Rate Limiter instance is injected instead of two separate instances.
-$app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
-$app->get(ServiceThatNeedsApiRateLimiter::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
+$middlewareRateLimiter = $app->get(ApiMiddleware::class)->apiRateLimiter;
+$serviceRateLimiter    = $app->get(ServiceThatNeedsApiRateLimiter::class)->apiRateLimiter;
+
+$middlewareRateLimiter instanceof SlidingRateLimiter; // true.
+$serviceRateLimiter instanceof SlidingRateLimiter; // true.
+$middlewareRateLimiter === $serviceRateLimiter; // true.
 ```
 
 ### Using PHP Attribute
