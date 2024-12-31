@@ -138,7 +138,7 @@ class SlidingRateLimiter implements LimiterInterface {
 
 ### Using Builder Pattern
 
-This is useful where users have flexibility to create multiple configurable instances of same object.
+This is useful where users have flexibility to create multiple configurable instances of the same class.
 
 Lets say project's Rate Limiter is configured in such a way that:
 
@@ -175,7 +175,7 @@ $provider->provideFor(id: 'Web1Minute', policy: 'fixed');
 $provider->provideFor(id: 'api', policy: 'sliding');
 
 // User creates middlewares and inject dependencies following set standard.
-// User must use transformed "$id" as well as the "RateLimiter" suffix.
+// Parameter name must be transformed "$id" with the "RateLimiter" suffix.
 class WebMiddleware {
     public function __construct(public readonly LimiterInterface $web1MinuteRateLimiter) {}
 }
