@@ -6,10 +6,7 @@ _If you haven't already, refer to [this page][Bootstrap and Usage] to learn how 
 
 ## Event Manager
 
-By default, an Event Manager dispatches events for all build stages defined in `EventType` enum. To disable event dispatcher for any event type, an instance of EventManager for that stage disabled may be provided when instantiating a container.
-
-- Event Dispatcher set as `false` will never listen for that EventType.
-- Event Dispatcher for each EventType can only be set once.
+By default, an [Event Manager] dispatches [Event Dispatcher] for all build stage events defined in `EventType` [enum][Event Enum]. To disable event dispatcher for any event type:
 
 ```php
 use TheWebSolver\Codegarage\Container\Container;
@@ -30,9 +27,12 @@ Container::use($app);
 Container::boot() === $app; // true. Container with "EventType::Building" disabled.
 ```
 
+- Event Dispatcher set as `false` will never listen for that EventType.
+- Event Dispatcher for each EventType can only be set once.
+
 ## Before Build Event
 
-This is the first stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BeforeBuildEvent`. All listeners registered will accept this event to **_SET/GET/UPDATE_** the concrete's dependency based on _Parameter Name_.
+This is the first stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [BeforeBuildEvent]. All listeners registered will accept this event to **_SET/GET/UPDATE_** the concrete's dependency based on _Parameter Name_.
 
 ```php
 use WeakMap;
@@ -41,15 +41,16 @@ use TheWebSolver\Codegarage\Container\Event\EventType;
 use TheWebSolver\Codegarage\Container\Event\BeforeBuildEvent;
 
 function weakMapProviderEventListener(BeforeBuildEvent $e): void {
-    // Although not required to verify the entry, doing so will help scope the resolved dependency
-    // if/when this event listener is registered for other concretes with the same Parameter Name.
-    // Here, event'll be scoped for Access class, its alias or an interface it is registered to.
-    // It is entirely possible and NOT RECOMMENDED to perform such checks in event listeners.
+    // It is actually possible but NOT RECOMMENDED to perform entry checks in event listeners.
+    // But, be aware this event listener must not be registered for a concrete that injects
+    // same Parameter Name but the expected value is a string instead of a WeakMap object.
+    // If needed, create another event listener to follow Single Responsibility Principle.
     $shouldListenForEntry = match ($e->getEntry()) {
         Access::class, 'arrayValues', Accessible::class => true,
         default                                         => false,
     };
 
+    // It is scoped for an Access class, its alias or an interface it is registered to.
     if ($shouldListenForEntry) {
         $e->setParam(name: 'stack', value: new WeakMap());
     }
@@ -95,14 +96,15 @@ $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
 
 ## Building Event
 
-This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a `BuildingEvent`. All listeners registered will accept this event to **_REGISTER_** its dependency based on _Parameter TypeHint_ and _Parameter Name._
+This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [BuildingEvent]. All listeners registered will accept this event to resolve dependency based on dependency _Parameter TypeHint_ and _Parameter Name_.
 
-> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, both Parameter Name and its TypeHint is used as an entry instead of the concrete classname that accepts the Parameter.
+> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, instead of the concrete classname, its injected dependency parameter name and type-hint is used as an entry. Meaning, wherever this exact parameter name and type-hint is used, it gets resolved irrespective of the concrete classname it is injected on.
 
 > The main use case of Building Event is to resolve some pre-defined dependencies based on the project's configuration.
 
 ```php
 use TheWebSolver\Codegarage\Container\Data\Binding;
+use TheWebSolver\Codegarage\Container\Data\SharedBinding;
 use TheWebSolver\Codegarage\Container\Event\BuildingEvent;
 
 function fixedRateLimiterEventListener(BuildingEvent $e): void {
@@ -110,7 +112,8 @@ function fixedRateLimiterEventListener(BuildingEvent $e): void {
 }
 
 function slidingRateLimiterEventListener(BuildingEvent $e): void {
-    $e->setBinding(new Binding(SlidingRateLimiter::class));
+    // Make Sliding Rate Limiter a singleton instance.
+    $e->setBinding(new SharedBinding(SlidingRateLimiter::class));
 }
 
 interface LimiterInterface {
@@ -136,13 +139,14 @@ class SlidingRateLimiter implements LimiterInterface {
 
 ### Using Builder Pattern
 
-This is useful for developers who need to depend on config and/or some set standards.
+This is useful where users have flexibility to create multiple configurable instances of same object.
 
 Lets say project's Rate Limiter is configured in such a way that:
-- Project has a Config class that resolves Rate Limiters based on **$id** and **$policy**.
-  - See: `RateLimiterConfig`
+
+- It has a Config class that resolves Rate Limiters based on **_$id_** and **_$policy_**.
+  - See: `RateLimiterConfig` below
 - The Parameter Name for Rate Limiters must end with **RateLimiter**.
-  - See: `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware`
+  - See: `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware` below
 
 ```php
 use TheWebSolver\Codegarage\Container\Container;
@@ -180,13 +184,21 @@ class ApiMiddleware {
     public function __construct(public readonly LimiterInterface $apiRateLimiter) {}
 }
 
+class ServiceThatNeedsApiRateLimiter {
+    public function __construct(public readonly LimiterInterface $apiRateLimiter) {}
+}
+
 $app->get(WebMiddleware::class)->web1MinuteRateLimiter instanceof FixedRateLimiter; // true.
+
+// Concretes that inject parameter with same type-hint and name. Because SlidingRateLimiter is
+// set as shared, same Rate Limiter instance is injected instead of two separate instances.
 $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
+$app->get(ServiceThatNeedsApiRateLimiter::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
 ```
 
 ### Using PHP Attribute
 
-This is useful for developers who doesn't need to depend on config and/or some set standards.
+This is useful where a predefined config must be used.
 
 ```php
 use TheWebSolver\Codegarage\Container\Attribute\ListenTo;
@@ -212,3 +224,9 @@ $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; /
 
 [registration]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#setters
 [Bootstrap and Usage]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage
+[Event Enum]: ../blob/main/Src/Event/EventType.php
+[Event Manager]: ../blob/main/Src/Event/Manager/EventManager.php
+[Event Dispatcher]: ../blob/main/Src/Event/EventDispatcher.php
+[BeforeBuildEvent]: ../blob/main/Src/Event/BeforeBuildEvent.php
+[BuildingEvent]: ../blob/main/Src/Event/BuildingEvent.php
+[AfterBuildEvent]: ../blob/main/Src/Event/AfterBuildEvent.php
