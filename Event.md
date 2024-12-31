@@ -175,7 +175,7 @@ $provider->provideFor(id: 'Web1Minute', policy: 'fixed');
 $provider->provideFor(id: 'api', policy: 'sliding');
 
 // User creates middlewares and inject dependencies following set standard.
-// Parameter name must be transformed "$id" with the "RateLimiter" suffix.
+// Parameter name must be a transformed "$id" with "RateLimiter" suffix.
 class WebMiddleware {
     public function __construct(public readonly LimiterInterface $web1MinuteRateLimiter) {}
 }
