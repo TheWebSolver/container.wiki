@@ -103,7 +103,7 @@ $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
 
 ### Building Event
 
-==⚠️ If `EventType::Building` stage is disabled as documented in [Event Manager](#event-manager) section, then [LogicalError] is thrown.==
+==⚠️ If `EventType::Building` stage is disabled as documented in [Event Manager](#event-manager) section, then [LogicalError] is thrown when using [Builder Pattern](#using-builder-pattern).==
 
 This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [BuildingEvent]. All listeners registered will accept this event to resolve dependency based on dependency _Parameter TypeHint_ and _Parameter Name_.
 
