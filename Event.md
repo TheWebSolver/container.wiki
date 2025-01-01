@@ -2,11 +2,11 @@
 
 _If you haven't already, refer to [this page][Bootstrap and Usage] to learn how to bootstrap and use container._
 
-> NOTE: Although Events helps to perform additional tasks during build process, in most cases a simple [registration] might be sufficient. It is recommended to use this feature only when some not-so-simple tasks needs to performed when resolving a concrete.
+> NOTE: Although Event helps to perform additional tasks during build process, in most cases a simple [registration] might be sufficient. It is recommended to use this feature only when some not-so-simple tasks needs to performed when resolving a concrete.
 
 ## Event Manager
 
-By default, an [Event Manager] dispatches [Event Dispatcher] for all build stage events defined in `EventType` [enum][Event Enum]. To disable event dispatcher for any event type:
+By default, an [Event Manager] manages [Event Dispatcher] for all build stage events defined in `EventType` [enum][Event Enum]. To disable event dispatcher for any event type:
 
 ```php
 use TheWebSolver\Codegarage\Container\Container;
@@ -30,7 +30,14 @@ Container::boot() === $app; // true. Container with "EventType::Building" disabl
 - Event Dispatcher set as `false` will never listen for that EventType.
 - Event Dispatcher for each EventType can only be set once.
 
-## Before Build Event
+## Event
+
+Event dispatched by [Event Dispatcher] implements:
+
+- [Taggable]: provides an entry name for whom listeners are listened by the dispatcher.
+- [Stoppable]: represents event has been completed and prevents further Listeners from being called.
+
+### Before Build Event
 
 This is the first stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [BeforeBuildEvent]. All listeners registered will accept this event to **_SET/GET/UPDATE_** the concrete's dependency based on _Parameter Name_.
 
@@ -94,7 +101,9 @@ $app->when(EventType::BeforeBuild)
 $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
 ```
 
-## Building Event
+### Building Event
+
+==⚠️ If `EventType::Building` stage is disabled as documented in [Event Manager](#event-manager) section, then [LogicalError] is thrown.==
 
 This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [BuildingEvent]. All listeners registered will accept this event to resolve dependency based on dependency _Parameter TypeHint_ and _Parameter Name_.
 
@@ -136,7 +145,7 @@ class SlidingRateLimiter implements LimiterInterface {
 }
 ```
 
-### Using Builder Pattern
+#### Using Builder Pattern
 
 This is useful where users have flexibility to create multiple configurable instances of the same class.
 
@@ -200,7 +209,7 @@ $serviceRateLimiter instanceof SlidingRateLimiter; // true.
 $middlewareRateLimiter === $serviceRateLimiter; // true.
 ```
 
-### Using PHP Attribute
+#### Using PHP Attribute
 
 This is useful where a predefined/fixed configuration must be used.
 
@@ -231,6 +240,9 @@ $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; /
 [Event Enum]: ../blob/main/Src/Event/EventType.php
 [Event Manager]: ../blob/main/Src/Event/Manager/EventManager.php
 [Event Dispatcher]: ../blob/main/Src/Event/EventDispatcher.php
+[Taggable]: ../blob/main/Src/Interfaces/TaggableEvent.php
+[Stoppable]: https://www.php-fig.org/psr/psr-14/#stoppable-events
 [BeforeBuildEvent]: ../blob/main/Src/Event/BeforeBuildEvent.php
 [BuildingEvent]: ../blob/main/Src/Event/BuildingEvent.php
+[LogicalError]: ../blob/main/Src/Error/LogicalError.php
 [AfterBuildEvent]: ../blob/main/Src/Event/AfterBuildEvent.php
