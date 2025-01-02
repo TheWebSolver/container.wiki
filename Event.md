@@ -395,6 +395,7 @@ $app->when(EventType::AfterBuild)
 // After event listeners are dispatched.
 $customer = $app->get(Customer::class);
 $customer instanceof MerchCustomerDetails; // true.
+$customer->personalInfoToArray()['firstName'] === 'John'; // true.
 [
     'state'   => 'Bagmati', // from CustomerDetails::$address.
     'country' => 'Nepal',   // from CustomerDetails::$address.
