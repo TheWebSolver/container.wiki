@@ -237,14 +237,16 @@ $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; /
 
 ### After Build Event
 
-This is the final stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [AfterBuildEvent]. All listeners registered will accept this event to **UPDATE/DECORATE** the concrete.
+This is the final stage in the build process of any concrete. Here, an Event Dispatcher will dispatch an [AfterBuildEvent]. All listeners registered will accept this event to **UPDATE/DECORATE** the concrete's instance.
+
+This is useful when some initialization is needed immediately after concrete is instantiated but before returning it back to the user.
 
 This stage provides two distinct features:
 
-- **Decorators:** Attach new behavior to the concrete's resolved object. Decorators must inject the resolved object as first parameter (_type-hint to an interface and not the concrete itself_) in it's constructor.
-- **Updaters:** Updates the concrete's resolved object. Useful when some initialization is needed immediately after the object is resolved but before returning it back to the user. Event Listener accepts the resolved object as first parameter (_type-hint to an interface and not the concrete itself_) and Container as second parameter.
+- **Decorators:** When the concrete's resolved instance needs some behavioral changes inside its methods. Decorators must inject the resolved instance as first parameter (_type-hint to an interface and not the concrete_) in it's constructor.
+- **Updaters:** When the concrete's resolved instance properties needs to be updated (either directly or using setter/getter method). Updaters must accept the resolved instance as first parameter (_type-hint to an interface and not the concrete_) and optionally, Container as second parameter.
 
-> When both Decorators and Updaters as provided for the same concrete, Decorators are resolved first, and only then Updaters are invoked (for the last Decorator resolved).
+> When both decorators and updaters as provided for the same concrete, decorators are resolved first, and only then updaters are invoked (for the last resolved decorator instance).
 
 Let's say only digital goods are sold by a company. Project is setup like so:
 
@@ -347,17 +349,17 @@ class MerchCustomerDetails implements Customer {
     }
 
     public function billingInfoToArray(): array {
-        $billingInfo =  $this->customer->billingInfoToArray();
+        $address = $this->customer->billingInfoToArray();
 
         if (null === $this->billingAddress) {
-            return $billingInfo;
+            return $address;
         }
 
-        // Using Billing Address, generate billing info.
+        // Changes behavior on how billing address is generated.
         return array(
-            'state'   => $this->billingAddress['state'] ?? $billingInfo['state'],
-            'country' => $this->billingAddress['country'] ?? $billingInfo['country'],
-            'zipCode' => (int) ($this->billingAddress['zip_code'] ?? $billingInfo['zip_code']),
+            'state'   => $this->billingAddress['state'] ?? $address['state'],
+            'country' => $this->billingAddress['country'] ?? $address['country'],
+            'zipCode' => (int) ($this->billingAddress['zip_code'] ?? $address['zip_code']),
         );
     }
 }
@@ -384,7 +386,8 @@ $app->when(MerchCustomerDetails::class)
     ->needs(ArrayAccess::class)
     ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44800']));
 
-// Decorate and update "CustomerDetails" when "Container::get()" is used.
+// Decorate "CustomerDetails" class with "MerchCustomerDetails", and update
+// "CustomerDetails::$personalInfo" property with default values.
 $app->when(EventType::AfterBuild)
     ->for(Customer::class)
     ->listenTo(customerDetailsEventListener(...));
