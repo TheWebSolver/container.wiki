@@ -434,5 +434,5 @@ class CustomerDetails implements Customer {
 [BuildingEvent]: ../blob/main/Src/Event/BuildingEvent.php
 [LogicalError]: ../blob/main/Src/Error/LogicalError.php
 [AfterBuildEvent]: ../blob/main/Src/Event/AfterBuildEvent.php
-[Container Test File]: ../Src/Tests/ContainerTest.php
-[AfterBuildEvent Test File]: ../blob/Src/Tests/Wiki/AfterBuildEvent.php
+[Container Test File]: ../blob/main/Src/Tests/ContainerTest.php
+[AfterBuildEvent Test File]: ../blob/main/Src/Tests/Wiki/AfterBuildEvent.php
