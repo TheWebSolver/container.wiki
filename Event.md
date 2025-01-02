@@ -248,6 +248,8 @@ This stage provides two distinct features:
 
 > When both decorators and updaters as provided for the same concrete, decorators are resolved first, and only then updaters are invoked (for the last resolved decorator instance).
 
+> See [AfterBuildEvent Test File] and `ContainerTest::testAfterBuildEventWithStubs()` test method inside [Container Test File].
+
 Let's say only digital goods are sold by a company. Project is setup like so:
 
 ```php
@@ -432,3 +434,5 @@ class CustomerDetails implements Customer {
 [BuildingEvent]: ../blob/main/Src/Event/BuildingEvent.php
 [LogicalError]: ../blob/main/Src/Error/LogicalError.php
 [AfterBuildEvent]: ../blob/main/Src/Event/AfterBuildEvent.php
+[Container Test File]: ../Src/Tests/ContainerTest.php
+[AfterBuildEvent Test File]: ../blob/Src/Tests/Wiki/AfterBuildEvent.php
