@@ -235,6 +235,172 @@ $app->get(WebMiddleware::class)->webRateLimiter instanceof FixedRateLimiter; // 
 $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
 ```
 
+### After Build Event
+
+This is the final stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [AfterBuildEvent]. All listeners registered will accept this event to **UPDATE/DECORATE** the concrete.
+
+This stage provides two distinct features:
+
+- **Decorators:** Attach new behavior to the concrete's resolved object. Decorators must inject the resolved object (_type-hint to an interface and not the concrete itself_) as first parameter in it's constructor.
+- **Updaters:** Updates the concrete's resolved object. Useful when some initialization is needed immediately after the object is resolved but before returning it back to the user. Event Listener accepts the resolved object (_type-hint to an interface and not the concrete itself_) as first parameter and Container as second parameter.
+
+> When both Decorators and Updaters as provided for the same concrete, Decorators are resolved first, and only then Updaters are invoked (for the last Decorator resolved).
+
+Let's say only digital goods are sold by a company. Project is setup like so:
+
+```php
+use ArrayObject;
+use ArrayAccess;
+
+function customerDetailsEventListener(AfterBuildEvent $event): void {
+    $event
+        ->decorateWith(MerchCustomerDetails::class)
+        ->update(
+            function(Customer $customer): void {
+                $personalInfo = $customer->getPersonalInfo();
+
+                $personalInfo['first_name'] = 'John';
+                $personalInfo['last_name']  = 'Doe';
+                $personalInfo['age']        = '41';
+            }
+    );
+}
+
+interface Customer {
+    public function getPersonalInfo(): ArrayAccess;
+    public function getAddress(): ArrayAccess;
+
+    /** @return array{firstName:string,lastName:string,age:int} */
+    public function personalInfoToArray(): array;
+
+    /** @return array{state:string,country:string,zipCode:int} */
+    public function billingInfoToArray(): array;
+}
+
+class CustomerDetails implements Customer {
+    public function __construct(
+        private ArrayAccess $personalInfo,
+        private ArrayAccess $address,
+    ) {
+        $address['state']    = 'Bagmati';
+        $address['country']  = 'Nepal';
+        $address['zip_code'] = '44811';
+    }
+
+    public function getPersonalInfo(): ArrayAccess {
+        // Personal Info is added using Event Listener.
+        return $this->personalInfo;
+    }
+
+    public function getAddress(): ArrayAccess {
+        return $this->address;
+    }
+
+    public function personalInfoToArray(): array {
+        return array(
+            'firstName' => $this->personalInfo['first_name'],
+            'lastName'  => $this->personalInfo['last_name'],
+            'age'       => (int) $this->personalInfo['age'],
+        );
+    }
+
+    public function billingInfoToArray(): array {
+        return array(
+            'state'   => $this->address['state'],
+            'country' => $this->address['country'],
+            'zipCode' => (int) $this->address['zip_code'],
+        );
+    }
+}
+```
+
+Later, company started providing some free Merch to their loyal customers and wanted to give customers flexibility to set their billing address. Instead of updating the `CustomerDetails` class, a new `MerchCustomerDetails` Decorator class is introduced:
+
+```php
+class MerchCustomerDetails implements Customer {
+    public function __construct(
+        private Customer $customer,
+        private ?ArrayAccess $billingAddress = null,
+    ) {}
+
+    public function getPersonalInfo(): ArrayAccess {
+        return $this->customer->getPersonalInfo();
+    }
+
+    public function getAddress(): ArrayAccess {
+        return $this->customer->getAddress();
+    }
+
+    public function personalInfoToArray(): array {
+        return $this->customer->personalInfoToArray();
+    }
+
+    public function billingInfoToArray(): array {
+        $billingInfo =  $this->customer->billingInfoToArray();
+
+        if (null === $this->billingAddress) {
+            return $billingInfo;
+        }
+
+        // Using Billing Address, generate billing info.
+        return array(
+            'state'   => $this->billingAddress['state'] ?? $billingInfo['state'],
+            'country' => $this->billingAddress['country'] ?? $billingInfo['country'],
+            'zipCode' => (int) ($this->billingAddress['zip_code'] ?? $billingInfo['zip_code']),
+        );
+    }
+}
+```
+
+#### Using Builder Pattern
+
+```php
+// Register to container.
+$app->set(Customer::class, CustomerDetails::class);
+
+// Provide the "ArrayObject" class for "ArrayAccess" interface.
+$app->when(CustomerDetails::class)
+    ->needs(ArrayAccess::class)
+    ->give(ArrayObject::class);
+
+// Before event listeners are dispatched.
+$customer = $app->get(Customer::class);
+$customer instanceof CustomerDetails; // true.
+empty($customer->getPersonalInfo()); // true.
+
+// For the decorator, provide "ArrayObject" instance with "zip_code" initialized.
+$app->when(MerchCustomerDetails::class)
+    ->needs(ArrayAccess::class)
+    ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44800']));
+
+// Decorate and update "CustomerDetails" when "Container::get()" is used.
+$app->when(EventType::AfterBuild)
+    ->for(Customer::class)
+    ->listenTo(customerDetailsEventListener(...));
+
+// After event listeners are dispatched.
+$customer = $app->get(Customer::class);
+$customer instanceof MerchCustomerDetails; // true.
+[
+    'state'   => 'Bagmati', // from CustomerDetails::$address.
+    'country' => 'Nepal',   // from CustomerDetails::$address.
+    'zipCode' => 44800,     // from MerchCustomerDetails::$billingAddress.
+] === $customer->billingInfoToArray(); // true.
+```
+
+#### Using PHP Attribute
+
+If the decoration is internal or multiple changes are required in configuration to decorate the existing class, instead of updating configurations, a PHP Attribute can be used to provide Event Listener directly to the class that needs to be decorated.
+
+Continuing from example [above](#after-build-event).
+
+```php
+#[DecorateWith('customerDetailsEventListener')]
+class CustomerDetails implements Customer {
+    // ...implements as shown in example above.
+}
+```
+
 [registration]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#setters
 [Bootstrap and Usage]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage
 [Event Enum]: ../blob/main/Src/Event/EventType.php
