@@ -262,11 +262,14 @@ function customerDetailsEventListener(AfterBuildEvent $event): void {
                 $personalInfo['first_name'] = 'John';
                 $personalInfo['last_name']  = 'Doe';
                 $personalInfo['age']        = '41';
+
+                $customer->setPersonalInfo($personalInfo);
             }
     );
 }
 
 interface Customer {
+    public function setPersonalInfo(ArrayAccess $details): void;
     public function getPersonalInfo(): ArrayAccess;
     public function getAddress(): ArrayAccess;
 
@@ -285,6 +288,10 @@ class CustomerDetails implements Customer {
         $address['state']    = 'Bagmati';
         $address['country']  = 'Nepal';
         $address['zip_code'] = '44811';
+    }
+
+    public function setPersonalInfo(ArrayAccess $details): void {
+        $this->personalInfo = $details;
     }
 
     public function getPersonalInfo(): ArrayAccess {
@@ -322,6 +329,10 @@ class MerchCustomerDetails implements Customer {
         private Customer $customer,
         private ?ArrayAccess $billingAddress = null,
     ) {}
+
+    public function setPersonalInfo(ArrayAccess $details): void {
+        $this->customer->setPersonalInfo($details);
+    }
 
     public function getPersonalInfo(): ArrayAccess {
         return $this->customer->getPersonalInfo();
