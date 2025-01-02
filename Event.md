@@ -401,7 +401,12 @@ $customer instanceof MerchCustomerDetails; // true.
 
 #### Using PHP Attribute
 
-If the decoration is internal or multiple changes are required in configuration to decorate the existing class, instead of updating configurations, a PHP Attribute can be used to provide Event Listener directly to the class that needs to be decorated.
+This is helpful when:
+
+- decoration is internal, or
+- multiple changes are required in configuration to decorate the existing class.
+
+instead of updating configurations, a PHP Attribute can be used to provide Event Listener directly to the class that needs to be decorated.
 
 Continuing from example [above](#after-build-event).
 
