@@ -253,8 +253,8 @@ This stage provides two distinct features:
 Let's say only digital goods are sold by a company. Project is setup like so:
 
 ```php
-use ArrayObject;
 use ArrayAccess;
+use TheWebSolver\Codegarage\Container\Event\AfterBuildEvent;
 
 function customerDetailsEventListener(AfterBuildEvent $event): void {
     $event
@@ -370,6 +370,10 @@ class MerchCustomerDetails implements Customer {
 #### Using Builder Pattern
 
 ```php
+use ArrayAccess;
+use ArrayObject;
+use TheWebSolver\Codegarage\Container\Event\EventType;
+
 // Register to container.
 $app->set(Customer::class, CustomerDetails::class);
 
@@ -417,6 +421,8 @@ instead of updating configurations, a PHP Attribute can be used to provide Event
 Continuing from example [above](#after-build-event).
 
 ```php
+use TheWebSolver\Codegarage\Container\Attribute\DecorateWith;
+
 #[DecorateWith('customerDetailsEventListener')]
 class CustomerDetails implements Customer {
     // ...implements as shown in example above.
