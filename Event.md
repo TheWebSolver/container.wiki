@@ -241,8 +241,8 @@ This is the final stage in the build process of any concrete. Here, an Event Dis
 
 This stage provides two distinct features:
 
-- **Decorators:** Attach new behavior to the concrete's resolved object. Decorators must inject the resolved object (_type-hint to an interface and not the concrete itself_) as first parameter in it's constructor.
-- **Updaters:** Updates the concrete's resolved object. Useful when some initialization is needed immediately after the object is resolved but before returning it back to the user. Event Listener accepts the resolved object (_type-hint to an interface and not the concrete itself_) as first parameter and Container as second parameter.
+- **Decorators:** Attach new behavior to the concrete's resolved object. Decorators must inject the resolved object as first parameter (_type-hint to an interface and not the concrete itself_) in it's constructor.
+- **Updaters:** Updates the concrete's resolved object. Useful when some initialization is needed immediately after the object is resolved but before returning it back to the user. Event Listener accepts the resolved object as first parameter (_type-hint to an interface and not the concrete itself_) and Container as second parameter.
 
 > When both Decorators and Updaters as provided for the same concrete, Decorators are resolved first, and only then Updaters are invoked (for the last Decorator resolved).
 
