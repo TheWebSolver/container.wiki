@@ -388,7 +388,7 @@ $app->when(CustomerDetails::class)
     ->needs(ArrayAccess::class)
     ->give(ArrayObject::class);
 
-// Before event listeners are dispatched.
+// Before event listeners are registered.
 $customer = $app->get(Customer::class);
 $customer instanceof CustomerDetails; // true.
 empty($customer->getPersonalInfo()); // true.
@@ -399,7 +399,7 @@ $app->when(EventType::AfterBuild)
     ->for(Customer::class)
     ->listenTo(customerDetailsEventListener(...));
 
-// After event listeners are dispatched.
+// After event listeners are registered.
 $customer = $app->get(Customer::class);
 $customer instanceof MerchCustomerDetails; // true.
 $customer->personalInfoToArray()['firstName'] === 'John'; // true.
@@ -417,7 +417,7 @@ This is helpful when:
 - decoration is internal, or
 - multiple changes are required in configuration to decorate the existing class.
 
-instead of updating configurations, a PHP Attribute can be used to provide Event Listener directly to the class that needs to be decorated.
+Instead of updating configurations, a PHP Attribute can be used to provide Event Listener directly to the class that needs to be decorated.
 
 Continuing from example [above](#after-build-event).
 
