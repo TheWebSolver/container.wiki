@@ -254,13 +254,19 @@ Let's say only digital goods are sold by a company. Project is setup like so:
 
 ```php
 use ArrayAccess;
+use ArrayObject;
 use TheWebSolver\Codegarage\Container\Event\AfterBuildEvent;
 
 function customerDetailsEventListener(AfterBuildEvent $event): void {
+    // When resolving decorator, provide "ArrayObject" instance with "zip_code" initialized.
+    $event->app()->when(MerchCustomerDetails::class)
+        ->needs(ArrayAccess::class)
+        ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44800']));
+
     $event
         ->decorateWith(MerchCustomerDetails::class)
         ->update(
-            function(Customer $customer): void {
+            static function(Customer $customer): void {
                 $personalInfo = $customer->getPersonalInfo();
 
                 $personalInfo['first_name'] = 'John';
@@ -386,11 +392,6 @@ $app->when(CustomerDetails::class)
 $customer = $app->get(Customer::class);
 $customer instanceof CustomerDetails; // true.
 empty($customer->getPersonalInfo()); // true.
-
-// For the decorator, provide "ArrayObject" instance with "zip_code" initialized.
-$app->when(MerchCustomerDetails::class)
-    ->needs(ArrayAccess::class)
-    ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44800']));
 
 // Decorate "CustomerDetails" class with "MerchCustomerDetails", and update
 // "CustomerDetails::$personalInfo" property with default values.
