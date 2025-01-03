@@ -411,12 +411,10 @@ $customer->personalInfoToArray()['firstName'] === 'John'; // true.
 
 #### Using PHP Attribute
 
-This is helpful when:
+This is useful when:
 
 - decoration is internal, or
-- multiple changes are required in configuration to decorate the existing class.
-
-Instead of updating configurations, a PHP Attribute can be used to provide Event Listener directly to the class that needs to be decorated.
+- overcome multiple configuration changes required to decorate an existing class.
 
 Continuing from example [above](#after-build-event).
 
