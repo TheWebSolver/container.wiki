@@ -30,6 +30,49 @@ Container::boot() === $app; // true. Container with "EventType::Building" disabl
 - Event Dispatcher set as `false` will never listen for that EventType.
 - Event Dispatcher for each EventType can only be set once.
 
+## Event Listeners
+Event Listeners can be a function (named or lambda), or a class method. Event Listeners accepts an event instance based on [EventType][Event Enum] being listened for.
+
+An entry can have as many event listeners as needed by the project. But most of the time, there might only be a single event listener registered.
+
+### Simple Registration
+Container provides fluent interface using Builder Pattern to register an Event Listener for an entry of a certain EventType.
+
+This registration process is the RECOMMENDED way to register an Event Listener and will be used throughout [Event](#event) documentation.
+
+```php
+$app->when(EventType::BeforeBuild)      // Or other enum case as required.
+    ->for($entry)                       // Entry varies based on "EventType" being used.
+    ->listenTo(
+        listener: anEventListener(...), // listener accepts an $event object based on EventType.
+        priority: 10                    // Default is 10. Lower the number, earlier it will be listened.
+    );
+
+// Adding another listener for same "$entry" which'll be listened after "anEventListener".
+$app->when(EventType::BeforeBuild)
+    ->for($entry)
+    ->listenTo(delayedEventListener(...), priority: 20);
+```
+
+### Advanced Registration
+
+Container also provides a getter method to get an [Event Listener Registry] of a certain [EventType][Event Enum]. In most cases, [simple](#simple) registration should suffice.
+
+It may be used if required:
+- to check event listeners that have already been registered.
+- to be informed about the high and low priorities set before.
+- to get/reset event listeners that has already been registered.
+
+To register an Event Listener for an entry of a certain EventType:
+
+```php
+$app->getListenerRegistry(EventType::BeforeBuild)?->addListener(
+    anEventListener(...),
+    $entry,
+    $priority
+);
+```
+
 ## Event
 
 Event dispatched by [Event Dispatcher] implements:
@@ -432,6 +475,7 @@ class CustomerDetails implements Customer {
 [Event Enum]: ../blob/main/Src/Event/EventType.php
 [Event Manager]: ../blob/main/Src/Event/Manager/EventManager.php
 [Event Dispatcher]: ../blob/main/Src/Event/EventDispatcher.php
+[Event Listener Registry]: ../blob/main/Src/Interfaces/ListenerRegistry.php
 [Taggable]: ../blob/main/Src/Interfaces/TaggableEvent.php
 [Stoppable]: https://www.php-fig.org/psr/psr-14/#stoppable-events
 [BeforeBuildEvent]: ../blob/main/Src/Event/BeforeBuildEvent.php
