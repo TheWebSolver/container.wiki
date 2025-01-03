@@ -147,7 +147,7 @@ class SlidingRateLimiter implements LimiterInterface {
 
 #### Using Builder Pattern
 
-This is useful where users have flexibility to create multiple configurable instances of the same class.
+This is useful where user has the flexibility to create multiple configurable instances of the same class.
 
 Lets say project's Rate Limiter is configured in such a way that:
 
@@ -244,11 +244,11 @@ This is useful when some initialization is needed immediately after concrete is 
 This stage provides two distinct features:
 
 - **Decorators:** When the concrete's resolved instance needs some behavioral changes inside its methods. Decorators must inject the resolved instance as first parameter (_type-hint to an interface and not the concrete_) in it's constructor.
-- **Updaters:** When the concrete's resolved instance properties needs to be updated (either directly or using setter/getter method). Updaters must accept the resolved instance as first parameter (_type-hint to an interface and not the concrete_) and optionally, Container as second parameter.
+- **Updaters:** When the concrete's resolved instance properties needs to be updated (using setter/getter method). Updaters must accept the resolved instance as first parameter (_type-hint to an interface and not the concrete_) and optionally, Container as second parameter.
 
-> When both decorators and updaters as provided for the same concrete, decorators are resolved first, and only then updaters are invoked (for the last resolved decorator instance).
+> When both decorators and updaters are provided for the same concrete, decorators are resolved first, and only then updaters are invoked (for the last resolved decorator instance if decorators are provided).
 
-> See [AfterBuildEvent Test File] and `ContainerTest::testAfterBuildEventWithStubs()` test method inside [Container Test File].
+> See [After Build Event Feature Test] using [AfterBuildEvent Wiki Codes] shown below.
 
 Let's say only digital goods are sold by a company. Project is setup like so:
 
@@ -261,7 +261,7 @@ function customerDetailsEventListener(AfterBuildEvent $event): void {
     // When resolving decorator, provide "ArrayObject" instance with "zip_code" initialized.
     $event->app()->when(MerchCustomerDetails::class)
         ->needs(ArrayAccess::class)
-        ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44800']));
+        ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44600']));
 
     $event
         ->decorateWith(MerchCustomerDetails::class)
@@ -287,7 +287,7 @@ interface Customer {
     public function personalInfoToArray(): array;
 
     /** @return array{state:string,country:string,zipCode:int} */
-    public function billingInfoToArray(): array;
+    public function addressToArray(): array;
 }
 
 class CustomerDetails implements Customer {
@@ -305,7 +305,6 @@ class CustomerDetails implements Customer {
     }
 
     public function getPersonalInfo(): ArrayAccess {
-        // Personal Info is added using Event Listener.
         return $this->personalInfo;
     }
 
@@ -314,30 +313,30 @@ class CustomerDetails implements Customer {
     }
 
     public function personalInfoToArray(): array {
-        return array(
+        return [
             'firstName' => $this->personalInfo['first_name'],
             'lastName'  => $this->personalInfo['last_name'],
             'age'       => (int) $this->personalInfo['age'],
-        );
+        ];
     }
 
-    public function billingInfoToArray(): array {
-        return array(
+    public function addressToArray(): array {
+        return [
             'state'   => $this->address['state'],
             'country' => $this->address['country'],
             'zipCode' => (int) $this->address['zip_code'],
-        );
+        ];
     }
 }
 ```
 
-Later, company started providing some free Merch to their loyal customers and wanted to give customers flexibility to set their billing address. Instead of updating the `CustomerDetails` class, a new `MerchCustomerDetails` Decorator class is introduced:
+Later, company started providing some free Merch to their loyal customers and wanted to give customers flexibility to set their shipping address. Instead of updating the `CustomerDetails` class, a new `MerchCustomerDetails` Decorator class is introduced:
 
 ```php
 class MerchCustomerDetails implements Customer {
     public function __construct(
         private Customer $customer,
-        private ?ArrayAccess $billingAddress = null,
+        private ?ArrayAccess $shippingAddress = null,
     ) {}
 
     public function setPersonalInfo(ArrayAccess $details): void {
@@ -356,19 +355,19 @@ class MerchCustomerDetails implements Customer {
         return $this->customer->personalInfoToArray();
     }
 
-    public function billingInfoToArray(): array {
-        $address = $this->customer->billingInfoToArray();
+    public function addressToArray(): array {
+        $address = $this->customer->addressToArray();
 
-        if (null === $this->billingAddress) {
+        if (null === $this->shippingAddress) {
             return $address;
         }
 
-        // Changes behavior on how billing address is generated.
-        return array(
-            'state'   => $this->billingAddress['state'] ?? $address['state'],
-            'country' => $this->billingAddress['country'] ?? $address['country'],
-            'zipCode' => (int) ($this->billingAddress['zip_code'] ?? $address['zip_code']),
-        );
+        // Changes behavior on how shipping address is generated.
+        return [
+            'state'   => $this->shippingAddress['state'] ?? $address['state'],
+            'country' => $this->shippingAddress['country'] ?? $address['country'],
+            'zipCode' => (int) ($this->shippingAddress['zip_code'] ?? $address['zip_code']),
+        ];
     }
 }
 ```
@@ -406,8 +405,8 @@ $customer->personalInfoToArray()['firstName'] === 'John'; // true.
 [
     'state'   => 'Bagmati', // from CustomerDetails::$address.
     'country' => 'Nepal',   // from CustomerDetails::$address.
-    'zipCode' => 44800,     // from MerchCustomerDetails::$billingAddress.
-] === $customer->billingInfoToArray(); // true.
+    'zipCode' => 44600,     // from MerchCustomerDetails::$shippingAddress.
+] === $customer->addressToArray(); // true.
 ```
 
 #### Using PHP Attribute
@@ -441,5 +440,5 @@ class CustomerDetails implements Customer {
 [BuildingEvent]: ../blob/main/Src/Event/BuildingEvent.php
 [LogicalError]: ../blob/main/Src/Error/LogicalError.php
 [AfterBuildEvent]: ../blob/main/Src/Event/AfterBuildEvent.php
-[Container Test File]: ../blob/main/Tests/ContainerTest.php
-[AfterBuildEvent Test File]: ../blob/main/Tests/Wiki/AfterBuildEvent.php
+[After Build Event Feature Test]: ../blob/main/Tests/Feature/WikiAfterBuildEventTest.php
+[AfterBuildEvent Wiki Codes]: ../blob/main/Tests/Wiki/AfterBuildEvent.php
