@@ -56,7 +56,7 @@ $app->when(EventType::BeforeBuild)
 
 ### Advanced Registration
 
-Container also provides a getter method to get an [Event Listener Registry] of a certain [EventType][Event Enum]. In most cases, [simple](#simple) registration should suffice.
+Container also provides a getter method to get an [Event Listener Registry] of a certain [EventType][Event Enum]. In most cases, [simple registration](#simple-registration) should suffice.
 
 It may be used if required:
 - to check event listeners that have already been registered.
