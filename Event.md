@@ -179,34 +179,34 @@ $app->when(EventType::BeforeBuild)
 $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
 ```
 
-If [Advanced Registration](#advanced-registration) is used, entry name varies based on how a concrete is registered to the Container.
+Before Build Event's entry name varies based on how a concrete is registered to the Container.
 
 ```php
-use ArrayObject;
+use WeakMap;
 use ArrayAccess;
 use TheWebSolver\Codegarage\Container\Event\EventType;
 use TheWebSolver\Codegarage\Container\Event\BeforeBuildEvent;
 
 // LISTENER: 1: Without registering concrete to the container.
 $app->when(EventType::BeforeBuild)
-    ->for(ArrayObject::class)
+    ->for(WeakMap::class)
     ->listenTo(function(BeforeBuildEvent $e) {});
 
-$app->getListenerRegistry(EventType::BeforeBuild)->getListeners(ArrayObject::class); // true.
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(WeakMap::class); // true.
 
 // Registering concrete as an alias.
-$app->setAlias(ArrayObject::class, 'arrayValues');
+$app->setAlias(WeakMap::class, 'arrayValues');
 
 // LISTENER: 2
 $app->when(EventType::BeforeBuild)
-    ->for('arrayValues' /* or concrete name: ArrayObject::class */)
+    ->for('arrayValues' /* or concrete name: WeakMap::class */)
     ->listenTo(function(BeforeBuildEvent $e) {});
 
-$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayObject::class); // true.
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(WeakMap::class); // true.
 $app->getListenerRegistry(EventType::BeforeBuild)->hasListeners('arrayValues'); // false.
 
 // Registering concrete to an interface.
-$app->set(ArrayAccess::class, ArrayObject::class);
+$app->set(ArrayAccess::class, WeakMap::class);
 
 // LISTENER: 3
 $app->when(EventType::BeforeBuild)
@@ -216,7 +216,7 @@ $app->when(EventType::BeforeBuild)
 $app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayAccess::class); // true.
 
 // If LISTENER 2 is also registered, returns "true". Else "false".
-$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayObject::class);
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(WeakMap::class);
 ```
 
 ### Building Event
@@ -353,7 +353,7 @@ $app->get(WebMiddleware::class)->webRateLimiter instanceof FixedRateLimiter; // 
 $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
 ```
 
-If [Advanced Registration](#advanced-registration) is used, entry name is the combination of parameter type-hint and parameter name.
+Building Event's entry name is the combination of parameter type-hint and parameter name.
 
 ```php
 use ArrayAccess;
@@ -568,7 +568,7 @@ class CustomerDetails implements Customer {
 }
 ```
 
-If [Advanced Registration](#advanced-registration) is used, entry name is the concrete classname that is resolved by the Container.
+After Build Event's entry name is the concrete classname that is resolved by the Container.
 
 Continuing from [Builder Pattern](#using-builder-pattern-1) example above:
 
