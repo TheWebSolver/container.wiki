@@ -31,11 +31,13 @@ Container::boot() === $app; // true. Container with "EventType::Building" disabl
 - Event Dispatcher for each EventType can only be set once.
 
 ## Event Listener
+
 Event Listener can be a function (named or lambda), or a class method. Event Listener accepts an event instance based on [EventType][Event Enum] being listened for.
 
 An entry can have as many event listeners as needed by the project. But most of the time, there might only be a single event listener registered.
 
 ### Simple Registration
+
 Container provides fluent interface using Builder Pattern to register an Event Listener for an entry of a certain EventType.
 
 This registration process is the RECOMMENDED way to register an Event Listener and will be used throughout [Event](#event) documentation.
@@ -59,6 +61,7 @@ $app->when(EventType::BeforeBuild)
 Container also provides a getter method to get an [Event Listener Registry] of a certain [EventType][Event Enum]. In most cases, [simple registration](#simple-registration) should suffice.
 
 It may be used if required:
+
 - to check event listeners that have already been registered.
 - to be informed about the high and low priorities set before.
 - to get/reset event listeners that has already been registered.
@@ -79,6 +82,38 @@ Event dispatched by [Event Dispatcher] implements:
 
 - [Taggable]: provides an entry name for whom listeners are listened by the dispatcher.
 - [Stoppable]: represents event has been completed and prevents further Listeners from being called.
+
+Below example uses Before Build Event. See [BeforeBuildEvent](#before-build-event) section to learn more.
+
+```php
+use ArrayObject;
+use TheWebSolver\Codegarage\Container\Event\EventType;
+use TheWebSolver\Codegarage\Container\Event\BeforeBuildEvent;
+
+
+function arrayProviderEventListener(BeforeBuildEvent $event) {
+    $event->getEntry() === ArrayObject::class; // true.
+
+    $event->setParam('array', [1,2,3]);
+    $event->stopPropagation();
+}
+
+function appendValuesEventListener(BeforeBuildEvent $event) {
+    $event->setParam('array', array(...$event->getParams(), 4,5));
+}
+
+$app->when(EventType::BeforeBuild)
+    ->for(ArrayObject::class)
+    ->listenTo(arrayProviderEventListener(...));
+
+$app->when(EventType::BeforeBuild)
+    ->for(ArrayObject::class)
+    ->listenTo(appendValuesEventListener(...));
+
+// The "appendValuesEventListener" will never be listened.
+// (the listener priority number must be same or higher)
+$app->get(ArrayObject::class)->getArrayCopy() === [1,2,3]; // true.
+```
 
 ### Before Build Event
 
@@ -142,6 +177,46 @@ $app->when(EventType::BeforeBuild)
     ->listenTo(weakMapProviderEventListener(...));
 
 $app->get(Accessible::class)->getStack() instanceof WeakMap; // true.
+```
+
+If [Advanced Registration](#advanced-registration) is used, entry name varies based on how a concrete is registered to the Container.
+
+```php
+use ArrayObject;
+use ArrayAccess;
+use TheWebSolver\Codegarage\Container\Event\EventType;
+use TheWebSolver\Codegarage\Container\Event\BeforeBuildEvent;
+
+// LISTENER: 1: Without registering concrete to the container.
+$app->when(EventType::BeforeBuild)
+    ->for(ArrayObject::class)
+    ->listenTo(function(BeforeBuildEvent $e) {});
+
+$app->getListenerRegistry(EventType::BeforeBuild)->getListeners(ArrayObject::class); // true.
+
+// Registering concrete as an alias.
+$app->setAlias(ArrayObject::class, 'arrayValues');
+
+// LISTENER: 2
+$app->when(EventType::BeforeBuild)
+    ->for('arrayValues' /* or concrete name: ArrayObject::class */)
+    ->listenTo(function(BeforeBuildEvent $e) {});
+
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayObject::class); // true.
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners('arrayValues'); // false.
+
+// Registering concrete to an interface.
+$app->set(ArrayAccess::class, ArrayObject::class);
+
+// LISTENER: 3
+$app->when(EventType::BeforeBuild)
+    ->for(ArrayAccess::class)
+    ->listenTo(function(BeforeBuildEvent $e) {});
+
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayAccess::class); // true.
+
+// If LISTENER 2 is also registered, returns "true". Else "false".
+$app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayObject::class);
 ```
 
 ### Building Event
@@ -276,6 +351,29 @@ class ApiMiddleware {
 // Event Listener will get registered automatically from PHP Attributes.
 $app->get(WebMiddleware::class)->webRateLimiter instanceof FixedRateLimiter; // true.
 $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
+```
+
+If [Advanced Registration](#advanced-registration) is used, entry name is the combination of parameter type-hint and parameter name.
+
+```php
+use ArrayAccess;
+use TheWebSolver\Codegarage\Container\Event\EventType;
+use TheWebSolver\Codegarage\Container\Event\BuildingEvent;
+
+class ConcreteClass {
+    public function __construct(private ArrayAccess $needsConfiguration) {}
+}
+
+$app->when(EventType::Building)
+    ->for(ArrayAccess::class, 'needsConfiguration')
+    ->listenTo(function(BuildingEvent $e) {});
+
+$app->getListenerRegistry(EventType::Building)
+    ->hasListeners(ArrayAccess::class . ':needsConfiguration'); // true.
+
+$app->getListenerRegistry(EventType::Building)->hasListeners('needsConfiguration'); // false.
+$app->getListenerRegistry(EventType::Building)->hasListeners(ArrayAccess::class); // false.
+
 ```
 
 ### After Build Event
@@ -468,6 +566,16 @@ use TheWebSolver\Codegarage\Container\Attribute\DecorateWith;
 class CustomerDetails implements Customer {
     // ...implements as shown in example above.
 }
+```
+
+If [Advanced Registration](#advanced-registration) is used, entry name is the concrete classname that is resolved by the Container.
+
+Continuing from [Builder Pattern](#using-builder-pattern-1) example above:
+
+```php
+$app->getListenerRegistry(EventType::AfterBuild)->hasListeners(CustomerDetails::class); // true.
+$app->getListenerRegistry(EventType::AfterBuild)->hasListeners(MerchCustomerDetails::class); // false.
+$app->getListenerRegistry(EventType::AfterBuild)->hasListeners(Customer::class); // false.
 ```
 
 [registration]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#setters
