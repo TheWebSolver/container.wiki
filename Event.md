@@ -30,8 +30,8 @@ Container::boot() === $app; // true. Container with "EventType::Building" disabl
 - Event Dispatcher set as `false` will never listen for that EventType.
 - Event Dispatcher for each EventType can only be set once.
 
-## Event Listeners
-Event Listeners can be a function (named or lambda), or a class method. Event Listeners accepts an event instance based on [EventType][Event Enum] being listened for.
+## Event Listener
+Event Listener can be a function (named or lambda), or a class method. Event Listener accepts an event instance based on [EventType][Event Enum] being listened for.
 
 An entry can have as many event listeners as needed by the project. But most of the time, there might only be a single event listener registered.
 
