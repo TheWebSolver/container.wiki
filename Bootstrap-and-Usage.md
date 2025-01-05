@@ -51,7 +51,7 @@ For eg: See how a pre-configured Event Manager is injected to the Container as d
 
 If the project follows design pattern/principle, then there should an interface for a feature (_Repository, Payment Method, etc_) and a concrete class that implements the interface. Container makes it easier to set an **entry** based on interface but resolve a concrete that implements **same entry** interface.
 
-It promotes Dependency Inversion Principle by allowing a concrete's dependency to be decoupled/loosely-coupled making is easily swappable.
+It promotes Dependency Inversion Principle by allowing a concrete's dependency to be decoupled/loosely-coupled making dependency easily swappable.
 
 > For most examples, `ArrayAccess` will be used as an interface and `WeakMap` or `ArrayObject` will be used as a concrete implementation of `ArrayAccess` interface.
 
@@ -70,6 +70,29 @@ $app[ArrayAccess::class] = WeakMap::class;
 // In either case, registration can be verified
 // by using "ContainerInterface::has()` method:
 $app->has(ArrayAccess::class); // true.
+```
+
+Sometime, there might be some data to be shared across the project or a pre-configured instance might be needed for an entry. In that case, function can be passed as concrete.
+
+```php
+use ArrayAccess;
+use ArrayObject;
+use TheWebSolver\Codegarage\Container\Container;
+
+// Setting global data.
+$app->set(id: 'globalData', concrete: fn(): array => [/*some data*/]);
+
+// Setting pre-configured concrete.
+$app->set(
+    id: ArrayAccess::class,
+    concrete: function(Container $app): ArrayAccess {
+        $arrayObject = $app->get(ArrayObject::class);
+
+        $arrayObject->append('some initial value');
+
+        return $arrayObject;
+    }
+);
 ```
 
 ### Set/Bind Entry As Singleton
@@ -199,8 +222,8 @@ use ArrayAccess;
 $app->set(ArrayAccess::class, WeakMap::class);
 
 // Using as an array.
-isset( $app[ArrayAccess::class] ) // true.
-isset( $app[WeakMap::class] ) // false.
+isset($app[ArrayAccess::class]); // true.
+isset($app[WeakMap::class]); // false.
 
 $app->hasBinding(ArrayAccess::class); // true.
 $app->has(ArrayAccess::class); // true.
@@ -272,7 +295,7 @@ $app->get('arrayAccessible') instanceof WeakMap; // true.
 // "ArrayAccess" interface. Also, its concrete is never assigned.
 try {
     $weakMap = $app->get(ArrayAccess::class);
-} catch ( Throwable $e ) {
+} catch (Throwable $e) {
     $e instanceof ContainerExceptionInterface; // true.
 }
 ```
