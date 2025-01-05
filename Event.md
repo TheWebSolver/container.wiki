@@ -74,19 +74,20 @@ It may also be used in following cases:
 - To be informed about the highest and lowest priorities that was set before registering the new listener.
 
   ```php
-  $app->getListenerRegistry($eventType)?->getPriorities($entry);
+  ['high' => $highest, 'low' => $lowest] = $app->getListenerRegistry($eventType)?->getPriorities($entry);
   ```
 
 - To check if event listeners are already registered.
 
   ```php
-  $app->getListenerRegistry($eventType)?->hasListeners($entry);
+  $hasListenerForEntry = $app->getListenerRegistry($eventType)?->hasListeners($entry);
   ```
 
 - To get/reset event listeners that are already registered.
 
   ```php
-  $app->getListenerRegistry($eventType)?->getListeners($entry);
+  $entryListeners = $app->getListenerRegistry($eventType)?->getListeners($entry);
+
   $app->getListenerRegistry($eventType)?->reset($entry);
   ```
 
