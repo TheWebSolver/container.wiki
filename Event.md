@@ -10,6 +10,7 @@ By default, an [Event Manager] manages [Event Dispatcher] for all build stage ev
 
 ```php
 use TheWebSolver\Codegarage\Container\Container;
+use TheWebSolver\Codegarage\Container\Event\EventType;
 use TheWebSolver\Codegarage\Container\Event\Manager\EventManager;
 
 $eventManager = new EventManager();
@@ -36,14 +37,14 @@ Event Listener can be a function (named or lambda), or a class method. Event Lis
 
 An entry can have as many event listeners as needed by the project. But most of the time, there might only be a single event listener registered.
 
-### Simple Registration
+### Registration
 
-Container provides fluent interface using Builder Pattern to register an Event Listener for an entry of a certain EventType.
+Container provides fluent interface using Builder Pattern to register an Event Listener for an entry of a certain **EventType**.
 
 This registration process is the RECOMMENDED way to register an Event Listener and will be used throughout [Event](#event) documentation.
 
 ```php
-$app->when(EventType::BeforeBuild)      // Or other enum case as required.
+$app->when($eventType)                  // One of "EventType" case.
     ->for($entry)                       // Entry varies based on "EventType" being used.
     ->listenTo(
         listener: anEventListener(...), // listener accepts an $event object based on EventType.
@@ -51,30 +52,43 @@ $app->when(EventType::BeforeBuild)      // Or other enum case as required.
     );
 
 // Adding another listener for same "$entry" which'll be listened after "anEventListener".
-$app->when(EventType::BeforeBuild)
+$app->when($eventType)
     ->for($entry)
     ->listenTo(delayedEventListener(...), priority: 20);
 ```
 
-### Advanced Registration
+### Alternate Registration
 
-Container also provides a getter method to get an [Event Listener Registry] of a certain [EventType][Event Enum]. In most cases, [simple registration](#simple-registration) should suffice.
-
-It may be used if required:
-
-- to check event listeners that have already been registered.
-- to be informed about the high and low priorities set before.
-- to get/reset event listeners that has already been registered.
-
-To register an Event Listener for an entry of a certain EventType:
+Container also provides a getter method to get an [Event Listener Registry] of a certain **EventType**. In most cases, [simple registration](#registration) should suffice.
 
 ```php
-$app->getListenerRegistry(EventType::BeforeBuild)?->addListener(
+$app->getListenerRegistry($eventType)?->addListener(
     anEventListener(...),
     $entry,
     $priority
 );
 ```
+
+It may also be used in following cases:
+
+- To be informed about the highest and lowest priorities that was set before registering the new listener.
+
+  ```php
+  $app->getListenerRegistry($eventType)?->getPriorities($entry);
+  ```
+
+- To check if event listeners are already registered.
+
+  ```php
+  $app->getListenerRegistry($eventType)?->hasListeners($entry);
+  ```
+
+- To get/reset event listeners that are already registered.
+
+  ```php
+  $app->getListenerRegistry($eventType)?->getListeners($entry);
+  $app->getListenerRegistry($eventType)?->reset($entry);
+  ```
 
 ## Event
 
@@ -92,14 +106,12 @@ use TheWebSolver\Codegarage\Container\Event\BeforeBuildEvent;
 
 
 function arrayProviderEventListener(BeforeBuildEvent $event) {
-    $event->getEntry() === ArrayObject::class; // true.
-
     $event->setParam('array', [1,2,3]);
     $event->stopPropagation();
 }
 
 function appendValuesEventListener(BeforeBuildEvent $event) {
-    $event->setParam('array', array(...$event->getParams(), 4,5));
+    $event->setParam('array', array(...$event->getParams()['array'], 4,5));
 }
 
 $app->when(EventType::BeforeBuild)
@@ -169,7 +181,7 @@ $app->when(EventType::BeforeBuild)
 $app->get('arrayValues')->getStack() instanceof WeakMap; // true.
 
 // Or, when classname or its alias is registered to an interface,
-// interface (highly recommended) can be used instead:
+// interface (highly recommended) must be used:
 $app->set(Accessible::class, 'arrayValues');
 
 $app->when(EventType::BeforeBuild)
@@ -199,7 +211,9 @@ $app->setAlias(WeakMap::class, 'arrayValues');
 
 // LISTENER: 2
 $app->when(EventType::BeforeBuild)
-    ->for('arrayValues' /* or concrete name: WeakMap::class */)
+    ->for('arrayValues')
+    // Or,
+    // ->for(WeakMap::class)
     ->listenTo(function(BeforeBuildEvent $e) {});
 
 $app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(WeakMap::class); // true.
@@ -215,7 +229,7 @@ $app->when(EventType::BeforeBuild)
 
 $app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(ArrayAccess::class); // true.
 
-// If LISTENER 2 is also registered, returns "true". Else "false".
+// If LISTENER 1 or 2 is also registered, returns "true". Else "false".
 $app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(WeakMap::class);
 ```
 
@@ -225,9 +239,11 @@ $app->getListenerRegistry(EventType::BeforeBuild)->hasListeners(WeakMap::class);
 
 This is the second stage in the build process of any concrete. Here, an Event Dispatcher will dispatch a [BuildingEvent]. All listeners registered will accept this event to resolve dependency based on dependency _Parameter TypeHint_ and _Parameter Name_.
 
-> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, instead of the concrete classname, its injected dependency parameter name and type-hint is used as an entry. Meaning, wherever this exact parameter name and type-hint is used, it gets resolved irrespective of the concrete classname it is injected on.
+> This sounds a lot like [Before Build Event](#before-build-event) but the intention is very different. Here, instead of the concrete classname, its injected dependency parameter's name and type-hint is used as an entry. Meaning, wherever this exact parameter name and type-hint is used, it gets resolved irrespective of the concrete classname it is injected on.
 
 > The main use case of Building Event is to resolve some pre-defined dependencies based on the project's configuration.
+
+Below example promotes Liskov Substitution Principle to allow swappable configuration without project's other code alteration.
 
 ```php
 use TheWebSolver\Codegarage\Container\Data\Binding;
@@ -248,7 +264,8 @@ interface LimiterInterface {
 
 class FixedRateLimiter implements LimiterInterface {
     public function consume(int $noOfTokens = 1): bool {
-        $hasLimitReached = // ...Compute rate limit based on fixed window policy with "$noOfTokens".
+        // ...Compute rate limit based on fixed window policy with "$noOfTokens".
+        $hasLimitReached = true;
 
         return $hasLimitReached;
     }
@@ -256,7 +273,8 @@ class FixedRateLimiter implements LimiterInterface {
 
 class SlidingRateLimiter implements LimiterInterface {
     public function consume(int $noOfTokens = 1): bool {
-        $hasLimitReached = // ...Compute rate limit based on sliding window policy with "$noOfTokens".
+        // ...Compute rate limit based on sliding window policy with "$noOfTokens".
+        $hasLimitReached = false;
 
         return $hasLimitReached;
     }
@@ -267,11 +285,11 @@ class SlidingRateLimiter implements LimiterInterface {
 
 This is useful where user has the flexibility to create multiple configurable instances of the same class.
 
-Lets say project's Rate Limiter is configured in such a way that:
+Lets say, standard set below must be followed to use Rate Limiter:
 
-- It has a provider class that provides Rate Limiters based on **_$id_** and **_$policy_**.
+- User must use Provider class that provides Rate Limiter based on **_$id_** and **_$policy_**.
   - See: `RateLimiterProvider` below
-- The injected Rate Limiter's Parameter Name must end with **RateLimiter**.
+- The concrete that needs Rate Limiter must inject in its constructor by typ-hinting `LimiterInterface` and Parameter Name using the **_$id_** + **_RateLimiter_** suffix.
   - See: `$web1MinuteRateLimiter` and `$apiRateLimiter` accepted by `WebMiddleware` and `ApiMiddleware` below
 
 ```php
@@ -294,7 +312,7 @@ final class RateLimiterProvider {
     }
 }
 
-$provider = $app->get(RateLimiterProvider::class);
+$provider = new RateLimiterProvider($app);
 
 // User registers multiple rate limiters:
 $provider->provideFor(id: 'web15Seconds', policy: 'fixed');
@@ -302,7 +320,7 @@ $provider->provideFor(id: 'Web1Minute', policy: 'fixed');
 $provider->provideFor(id: 'api', policy: 'sliding');
 
 // User creates middlewares and inject dependencies following set standard.
-// Parameter name must be a transformed "$id" with "RateLimiter" suffix.
+// Parameter name must be a transformed "$id" + "RateLimiter" suffix.
 class WebMiddleware {
     public function __construct(public readonly LimiterInterface $web1MinuteRateLimiter) {}
 }
@@ -348,44 +366,34 @@ class ApiMiddleware {
     ) {}
 }
 
-// Event Listener will get registered automatically from PHP Attributes.
 $app->get(WebMiddleware::class)->webRateLimiter instanceof FixedRateLimiter; // true.
 $app->get(ApiMiddleware::class)->apiRateLimiter instanceof SlidingRateLimiter; // true.
 ```
 
 Building Event's entry name is the combination of parameter type-hint and parameter name.
 
+Continuing from [Builder Pattern](#using-builder-pattern) example above:
+
 ```php
-use ArrayAccess;
-use TheWebSolver\Codegarage\Container\Event\EventType;
-use TheWebSolver\Codegarage\Container\Event\BuildingEvent;
-
-class ConcreteClass {
-    public function __construct(private ArrayAccess $needsConfiguration) {}
-}
-
-$app->when(EventType::Building)
-    ->for(ArrayAccess::class, 'needsConfiguration')
-    ->listenTo(function(BuildingEvent $e) {});
-
-$app->getListenerRegistry(EventType::Building)
-    ->hasListeners(ArrayAccess::class . ':needsConfiguration'); // true.
-
-$app->getListenerRegistry(EventType::Building)->hasListeners('needsConfiguration'); // false.
-$app->getListenerRegistry(EventType::Building)->hasListeners(ArrayAccess::class); // false.
-
+$app->getListenerRegistry(EventType::AfterBuild)
+    ->hasListeners(LimiterInterface::class . ':apiRateLimiter'); // true.
+$app->getListenerRegistry(EventType::AfterBuild)
+    ->hasListeners(LimiterInterface::class); // false.
+$app->getListenerRegistry(EventType::AfterBuild)
+    ->hasListeners('apiRateLimiter'); // false.
 ```
 
 ### After Build Event
 
 This is the final stage in the build process of any concrete. Here, an Event Dispatcher will dispatch an [AfterBuildEvent]. All listeners registered will accept this event to **UPDATE/DECORATE** the concrete's instance.
 
-This is useful when some initialization is needed immediately after concrete is instantiated but before returning it back to the user.
+This is useful when some initialization is needed immediately after concrete is instantiated but before getting it back from the container.
 
 This stage provides two distinct features:
 
 - **Decorators:** When the concrete's resolved instance needs some behavioral changes inside its methods. Decorators must inject the resolved instance as first parameter (_type-hint to an interface and not the concrete_) in it's constructor.
-- **Updaters:** When the concrete's resolved instance properties needs to be updated (using setter/getter method). Updaters must accept the resolved instance as first parameter (_type-hint to an interface and not the concrete_) and optionally, Container as second parameter.
+  This promotes Open/Closed Principle where already existing concrete class should not be modified when additional functionality is to be introduced.
+- **Updaters:** When the concrete's resolved instance needs to be updated (using setter/getter method). Updaters must accept the resolved instance as first parameter (_type-hint to an interface and not the concrete_) and optionally, Container as second parameter.
 
 > When both decorators and updaters are provided for the same concrete, decorators are resolved first, and only then updaters are invoked (for the last resolved decorator instance if decorators are provided).
 
@@ -395,29 +403,6 @@ Let's say only digital goods are sold by a company. Project is setup like so:
 
 ```php
 use ArrayAccess;
-use ArrayObject;
-use TheWebSolver\Codegarage\Container\Event\AfterBuildEvent;
-
-function customerDetailsEventListener(AfterBuildEvent $event): void {
-    // When resolving decorator, provide "ArrayObject" instance with "zip_code" initialized.
-    $event->app()->when(MerchCustomerDetails::class)
-        ->needs(ArrayAccess::class)
-        ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44600']));
-
-    $event
-        ->decorateWith(MerchCustomerDetails::class)
-        ->update(
-            static function(Customer $customer): void {
-                $personalInfo = $customer->getPersonalInfo();
-
-                $personalInfo['first_name'] = 'John';
-                $personalInfo['last_name']  = 'Doe';
-                $personalInfo['age']        = '41';
-
-                $customer->setPersonalInfo($personalInfo);
-            }
-    );
-}
 
 interface Customer {
     public function setPersonalInfo(ArrayAccess $details): void;
@@ -474,6 +459,31 @@ class CustomerDetails implements Customer {
 Later, company started providing some free Merch to their loyal customers and wanted to give customers flexibility to set their shipping address. Instead of updating the `CustomerDetails` class, a new `MerchCustomerDetails` Decorator class is introduced:
 
 ```php
+use ArrayAccess;
+use ArrayObject;
+use TheWebSolver\Codegarage\Container\Event\AfterBuildEvent;
+
+function customerDetailsEventListener(AfterBuildEvent $event): void {
+    // When resolving decorator, provide "ArrayObject" instance with "zip_code" initialized.
+    $event->app()->when(MerchCustomerDetails::class)
+        ->needs(ArrayAccess::class)
+        ->give(static fn(): ArrayAccess => new ArrayObject(['zip_code' => '44600']));
+
+    $event
+        ->decorateWith(MerchCustomerDetails::class)
+        ->update(
+            static function(Customer $customer): void {
+                $personalInfo = $customer->getPersonalInfo();
+
+                $personalInfo['first_name'] = 'John';
+                $personalInfo['last_name']  = 'Doe';
+                $personalInfo['age']        = '41';
+
+                $customer->setPersonalInfo($personalInfo);
+            }
+    );
+}
+
 class MerchCustomerDetails implements Customer {
     public function __construct(
         private Customer $customer,
@@ -568,7 +578,7 @@ class CustomerDetails implements Customer {
 }
 ```
 
-After Build Event's entry name is the concrete classname that is resolved by the Container.
+After Build Event's entry name is the concrete classname that will be resolved by the Container.
 
 Continuing from [Builder Pattern](#using-builder-pattern-1) example above:
 
