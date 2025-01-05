@@ -151,7 +151,7 @@ $app->when($controller->renderCurrentUser(...))
 $app->call($controller->renderCurrentUser(...)); // Renders first name & last name.
 ```
 
-[registration]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#setters
-[Bootstrap and Usage]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage
-[method call]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#instantiate--invoke-method
-[instantiated controller's method call]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#invoke-instance-method
+[registration]: Bootstrap-and-Usage#setters
+[Bootstrap and Usage]: Bootstrap-and-Usage
+[method call]: Bootstrap-and-Usage#instantiate--invoke-method
+[instantiated controller's method call]: Bootstrap-and-Usage#invoke-instance-method
