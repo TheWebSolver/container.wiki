@@ -24,7 +24,7 @@ Container::boot();
 Container::boot() === Container::boot(); // true.
 Container::boot() === $app; // false.
 
-// To get an an instance, simply provide the classname to be resolved.
+// To get an instance, simply provide the classname to be resolved.
 $resolved = $app->get(WeakMap::class);
 $resolved instanceof WeakMap; // true.
 ```
@@ -49,9 +49,11 @@ For eg: See how a pre-configured Event Manager is injected to the Container as d
 
 ### Set/Bind Entry
 
-In OOP, if a project follows any kind of design pattern/principle, then there is bound to have an interface for a feature (_Repository, Payment Method, etc_). In such scenario, there must be a concrete class that implements the interface. Container makes it easier to set an entry based on interface name but resolve a concrete class that implements same entry interface.
+If the project follows design pattern/principle, then there should an interface for a feature (_Repository, Payment Method, etc_) and a concrete class that implements the interface. Container makes it easier to set an **entry** based on interface but resolve a concrete that implements **same entry** interface.
 
-> For most of the examples, `ArrayAccess` will be used as an interface and `WeakMap` will be used as a concrete implementation of that interface.
+It promotes Dependency Inversion Principle by allowing a concrete's dependency to be decoupled/loosely-coupled making is easily swappable.
+
+> For most examples, `ArrayAccess` will be used as an interface and `WeakMap` or `ArrayObject` will be used as a concrete implementation of `ArrayAccess` interface.
 
 Once the container _($app)_ is initialized, register entry to the container like so:
 
@@ -65,7 +67,8 @@ $app->set(ArrayAccess::class, WeakMap::class);
 // Using as an array.
 $app[ArrayAccess::class] = WeakMap::class;
 
-// In either case, registration can be verified by using "ContainerInterface::has()` method:
+// In either case, registration can be verified
+// by using "ContainerInterface::has()` method:
 $app->has(ArrayAccess::class); // true.
 ```
 
@@ -79,7 +82,8 @@ use ArrayAccess;
 
 $app->setShared(ArrayAccess::class, WeakMap::class);
 
-// After an entry is resolved the first time using ContainerInterface::get(), it can be verified whether it is singleton or not:
+// After an entry is resolved the first time using Container::get(),
+// it can be verified whether it is singleton or not:
 $app->isInstance(ArrayAccess::class); // true.
 ```
 
@@ -98,13 +102,19 @@ $shared = $app->setInstance(ArrayAccess::class, $instance);
 $app->isInstance(ArrayAccess::class); // true.
 $instance === $shared; // true;
 
-// Classname itself or any arbitrary literal string can be used as an entry/id as per project's requirement.
+// Classname itself or any literal string can be used
+// an an entry/id as per project's requirement.
 $app->setInstance('anotherWeakMap', $instance);
 $app->isInstance('anotherWeakMap'); // true.
 
 // Or
 $app->setInstance(WeakMap::class, $instance);
 $app->isInstance(WeakMap::class); // true.
+
+// If an instance is registered using all three ways shown above,
+// same instance'll get resolved, just with different entries.
+// It is possible but NOT RECOMMENDED to register likewise.
+$app->get(ArrayAccess::class) === $app->get('anotherWeakMap') === $app->get(WeakMap::class); //true.
 ```
 
 ## Getters
@@ -124,7 +134,9 @@ $app->get(ArrayAccess::class) instanceof WeakMap; // true.
 // Using as an array.
 $app[ArrayAccess::class] instanceof WeakMap; // true.
 
-// If the entry class constructor has any dependency, then those can be auto-wired as second argument of "Container::get()" method as an associative array of parameter name and its value.
+// If the entry class constructor has any dependency, then those can be
+// auto-wired as second argument of "Container::get()" method as
+// an associative array of parameter name and its value.
 $arrayObject = $app->get(ArrayObject::class, args: ['array' => [1,2,3]]);
 $arrayObject->getArrayCopy() === [1,2,3]; // true.
 ```
@@ -197,9 +209,8 @@ $app->hasResolved(ArrayAccess::class); // false.
 
 // Resolve concrete for an interface.
 $app->get(ArrayAccess::class) instanceof WeakMap; // true.
-
 $app->hasResolved(ArrayAccess::class); // true.
-$app->hasResolved(WeakMap::class); // false (only id is cached as resolved, not its concrete).
+$app->hasResolved(WeakMap::class); // false.
 ```
 
 ## Aliases
@@ -226,9 +237,11 @@ $app->has(ArrayAccess::class); // true.
 
 $app->get(ArrayAccess::class) instanceof WeakMap; // true.
 
-// If a concrete does not implement any interface, it can independently be aliased to container.
+// If a concrete does not implement any interface,
+// it can independently be aliased to container.
 $app->setAlias(StdClass::class, 'anonymous');
 
+$app->hasBinding('anonymous'); // false.
 $app->isAlias('anonymous'); // true.
 $app->has('anonymous'); // true.
 $app->get('anonymous') instanceof StdClass; // true.
@@ -245,7 +258,8 @@ use Psr\Container\ContainerExceptionInterface;
 
 $app->setAlias(ArrayAccess::class, 'arrayAccessible');
 
-// Removes alias set above. Container won't have any clue about "ArrayAccess" interface from now on.
+// Removes alias set above. Container won't have any clue
+// about "ArrayAccess" interface from now on.
 $app->set('arrayAccessible', WeakMap::class);
 
 $app->isAlias('arrayAccessible'); // false.
@@ -253,8 +267,9 @@ $app->hasBinding('arrayAccessible'); // true.
 $app->hasBinding(ArrayAccess::class); // false.
 $app->get('arrayAccessible') instanceof WeakMap; // true.
 
-// A "ContainerError" exception will be thrown when an "ArrayAccess" is used for resolving concrete.
-// Container cannot instantiate an "ArrayAccess" interface. Also, its concrete is never assigned.
+// A "ContainerError" exception will be thrown when an "ArrayAccess"
+// is used for resolving concrete. Container cannot instantiate an
+// "ArrayAccess" interface. Also, its concrete is never assigned.
 try {
     $weakMap = $app->get(ArrayAccess::class);
 } catch ( Throwable $e ) {
