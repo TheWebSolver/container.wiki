@@ -151,7 +151,7 @@ $app->when($controller->renderCurrentUser(...))
 $app->call($controller->renderCurrentUser(...)); // Renders first name & last name.
 ```
 
-[registration]: Bootstrap-and-Usage#setters
-[Bootstrap and Usage]: Bootstrap-and-Usage
-[method call]: Bootstrap-and-Usage#instantiate--invoke-method
-[instantiated controller's method call]: Bootstrap-and-Usage#invoke-instance-method
+[registration]: bootstrap-and-usage#setters
+[Bootstrap and Usage]: bootstrap-and-usage
+[method call]: bootstrap-and-usage#instantiate--invoke-method
+[instantiated controller's method call]: bootstrap-and-usage#invoke-instance-method

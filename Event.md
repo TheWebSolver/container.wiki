@@ -589,8 +589,8 @@ $app->getListenerRegistry(EventType::AfterBuild)->hasListeners(MerchCustomerDeta
 $app->getListenerRegistry(EventType::AfterBuild)->hasListeners(Customer::class); // false.
 ```
 
-[registration]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage#setters
-[Bootstrap and Usage]: https://github.com/TheWebSolver/container/wiki/Bootstrap-and-Usage
+[registration]: bootstrap-and-usage#setters
+[Bootstrap and Usage]: bootstrap-and-usage
 [Event Enum]: ../blob/main/Src/Event/EventType.php
 [Event Manager]: ../blob/main/Src/Event/Manager/EventManager.php
 [Event Dispatcher]: ../blob/main/Src/Event/EventDispatcher.php
