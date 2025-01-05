@@ -1,20 +1,49 @@
+## Installation
+
+Install library using composer command:
+
+```sh
+$ composer require thewebsolver/container
+```
+
 ## Bootstrap
 
-In the project's bootstrap file, initialize the container.
+In the project's bootstrap file, require vendor file and initialize the container.
 
 ```php
 use WeakMap;
 use TheWebSolver\Codegarage\Container\Container;
 
+require_once . '/vendor/autoload.php';
+
 $app = new Container();
 
 // Or, initialize a singleton instance.
-$app = Container::boot();
+Container::boot();
+
+Container::boot() === Container::boot(); // true.
+Container::boot() === $app; // false.
 
 // To get an an instance, simply provide the classname to be resolved.
 $resolved = $app->get(WeakMap::class);
 $resolved instanceof WeakMap; // true.
 ```
+
+### Share initialized Container
+
+If a Container instance is initialized in a bootstrap file and same initialized instance needs to be shared across the project:
+
+```php
+$app = new Container();
+
+Container::use($app);
+
+Container::boot() === $app; // true.
+```
+
+This is useful when project has pre-compiled configuration files or pre-configured dependency needs to injected to the Container.
+
+For eg: See how a pre-configured Event Manager is injected to the Container as documented in the [event] page.
 
 ## Setters
 
@@ -232,3 +261,5 @@ try {
     $e instanceof ContainerExceptionInterface; // true.
 }
 ```
+
+[event]: ../wiki/event#event-manager
